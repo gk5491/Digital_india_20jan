@@ -1,0 +1,22 @@
+# API Directory - Allow PHP execution
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  
+  # Enable CORS
+  Header set Access-Control-Allow-Origin "*"
+  Header set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
+  Header set Access-Control-Allow-Headers "Content-Type, Authorization"
+  
+  # Handle OPTIONS requests
+  RewriteCond %{REQUEST_METHOD} OPTIONS
+  RewriteRule ^(.*)$ $1 [R=200,L]
+</IfModule>
+
+# Enable PHP execution
+AddType application/x-httpd-php .php
+
+# Deny access to sensitive files
+<FilesMatch "^\.">
+  Order allow,deny
+  Deny from all
+</FilesMatch>

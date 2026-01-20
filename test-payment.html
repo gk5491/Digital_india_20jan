@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Integration Test</title>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .test-section {
+            background: #f5f5f5;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        button {
+            background: #FF9933;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #e88820;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Razorpay Payment Integration Test</h1>
+    
+    <div class="test-section">
+        <h2>Step 1: Check Backend Health</h2>
+        <button onclick="testHealth()">Test Health Endpoint</button>
+        <div id="health-result" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Step 2: Get Payment Configuration</h2>
+        <button onclick="testConfig()">Test Payment Config</button>
+        <div id="config-result" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Step 3: Create Razorpay Order</h2>
+        <button onclick="testCreateOrder()">Create Test Order</button>
+        <div id="order-result" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Step 4: Test Full Payment Flow</h2>
+        <p>This will open the Razorpay payment gateway.</p>
+        <button onclick="testFullPayment()">Open Payment Gateway</button>
+        <div id="payment-result" class="result"></div>
+    </div>
+
+    <script>
+        let razorpayKey = null;
+        let testOrder = null;
+
+        async function testHealth() {
+            const resultDiv = document.getElementById('health-result');
+            resultDiv.className = 'result info';
+            resultDiv.textContent = 'Testing...';
+            
+            try {
+                const response = await fetch('/api/health');
+                const data = await response.json();
+                resultDiv.className = 'result success';
+                resultDiv.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = 'Error: ' + error.message;
+            }
+        }
+
+        async function testConfig() {
+            const resultDiv = document.getElementById('config-result');
+            resultDiv.className = 'result info';
+            resultDiv.textContent = 'Testing...';
+            
+            try {
+                const response = await fetch('/api/payment/config');
+                const data = await response.json();
+                razorpayKey = data.key;
+                resultDiv.className = 'result ' + (data.enabled ? 'success' : 'error');
+                resultDiv.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = 'Error: ' + error.message;
+            }
+        }
+
+        async function testCreateOrder() {
+            const resultDiv = document.getElementById('order-result');
+            resultDiv.className = 'result info';
+            resultDiv.textContent = 'Creating order...';
+            
+            try {
+                const response = await fetch('/api/create-razorpay-order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                testOrder = data;
+                resultDiv.className = 'result success';
+                resultDiv.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = 'Error: ' + error.message;
+            }
+        }
+
+        async function testFullPayment() {
+            const resultDiv = document.getElementById('payment-result');
+            
+            try {
+                // Get config
+                if (!razorpayKey) {
+                    const configRes = await fetch('/api/payment/config');
+                    const config = await configRes.json();
+                    razorpayKey = config.key;
+                    
+                    if (!config.enabled || !config.key) {
+                        throw new Error('Razorpay not configured');
+                    }
+                }
+
+                // Create order
+                const orderRes = await fetch('/api/create-razorpay-order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                if (!orderRes.ok) {
+                    throw new Error('Failed to create order');
+                }
+                
+                const order = await orderRes.json();
+                
+                resultDiv.className = 'result info';
+                resultDiv.textContent = 'Opening Razorpay payment gateway...\n' + 
+                                      'Order ID: ' + order.id + '\n' +
+                                      'Amount: ₹' + (order.amount / 100);
+
+                // Open Razorpay
+                const options = {
+                    key: razorpayKey,
+                    amount: order.amount,
+                    currency: order.currency,
+                    name: "Cybaem Tech",
+                    description: "Mission Digital Bharat - Test Payment",
+                    order_id: order.id,
+                    handler: async function (response) {
+                        try {
+                            const verifyRes = await fetch('/api/verify-razorpay-payment', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    razorpay_order_id: response.razorpay_order_id,
+                                    razorpay_payment_id: response.razorpay_payment_id,
+                                    razorpay_signature: response.razorpay_signature,
+                                    customerDetails: {
+                                        name: 'Test User',
+                                        email: 'test@example.com',
+                                        contact: '9999999999'
+                                    }
+                                })
+                            });
+
+                            const result = await verifyRes.json();
+                            if (result.success) {
+                                resultDiv.className = 'result success';
+                                resultDiv.textContent = '✅ Payment Successful!\n' + JSON.stringify(result, null, 2);
+                            } else {
+                                resultDiv.className = 'result error';
+                                resultDiv.textContent = '❌ Payment verification failed:\n' + JSON.stringify(result, null, 2);
+                            }
+                        } catch (error) {
+                            resultDiv.className = 'result error';
+                            resultDiv.textContent = '❌ Verification error: ' + error.message;
+                        }
+                    },
+                    prefill: {
+                        name: 'Test User',
+                        email: 'test@example.com',
+                        contact: '9999999999'
+                    },
+                    theme: {
+                        color: '#FF9933'
+                    },
+                    modal: {
+                        ondismiss: function () {
+                            resultDiv.className = 'result info';
+                            resultDiv.textContent = 'Payment cancelled by user';
+                        }
+                    }
+                };
+
+                const rzp = new Razorpay(options);
+                rzp.on('payment.failed', function (response) {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = '❌ Payment failed:\n' + JSON.stringify(response.error, null, 2);
+                });
+                rzp.open();
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '❌ Error: ' + error.message;
+            }
+        }
+
+        // Auto-run first two tests on load
+        window.onload = function() {
+            setTimeout(testHealth, 500);
+            setTimeout(testConfig, 1000);
+        };
+    </script>
+</body>
+</html>

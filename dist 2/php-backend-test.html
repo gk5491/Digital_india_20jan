@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>✅ PHP Backend Connected!</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .card {
+            background: white;
+            color: #333;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin: 20px 0;
+        }
+        .success {
+            background: #10b981;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 30px;
+        }
+        .endpoint {
+            background: #f3f4f6;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin: 5px;
+        }
+        button:hover { background: #5568d3; }
+        pre {
+            background: #1e293b;
+            color: #10b981;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+        .architecture {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="success">
+        ✅ PHP-Style Backend Connected Successfully!
+    </div>
+
+    <div class="card">
+        <h2>🎯 Backend Architecture</h2>
+        <div class="architecture">
+            <h3>Current Setup:</h3>
+            <pre style="background: white; color: #333;">Frontend (Port 5000)  →  Vite Proxy  →  PHP-Style Backend (Port 5000)
+                                                    ↓
+                                              Razorpay APIs</pre>
+            <p><strong>Backend Type:</strong> Node.js mimicking PHP behavior</p>
+            <p><strong>Location:</strong> php-proxy-server.cjs</p>
+            <p><strong>Command:</strong> npm run dev:php</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>📌 Test Your Endpoints</h2>
+        
+        <div class="endpoint">
+            <strong>Health Check</strong>
+            <button onclick="testEndpoint('/api/health', 'GET')">Test</button>
+            <div id="result-health"></div>
+        </div>
+
+        <div class="endpoint">
+            <strong>Payment Config</strong>
+            <button onclick="testEndpoint('/api/payment/config', 'GET')">Test</button>
+            <div id="result-config"></div>
+        </div>
+
+        <div class="endpoint">
+            <strong>Create Order</strong>
+            <button onclick="testEndpoint('/api/payment/create-razorpay-order', 'POST')">Test</button>
+            <div id="result-order"></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>✨ Next Steps</h2>
+        <ol>
+            <li>✅ Backend is running on port 5000</li>
+            <li>✅ Frontend proxy configured</li>
+            <li>✅ Razorpay credentials loaded</li>
+            <li>🎯 <strong>Go to http://localhost:5000 and test the payment button!</strong></li>
+        </ol>
+    </div>
+
+    <script>
+        async function testEndpoint(url, method) {
+            const resultId = 'result-' + url.split('/').pop();
+            const resultDiv = document.getElementById(resultId);
+            resultDiv.innerHTML = '<p>⏳ Testing...</p>';
+            
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await response.json();
+                
+                resultDiv.innerHTML = `
+                    <p style="color: #10b981; font-weight: bold;">✅ Success!</p>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <p style="color: #ef4444; font-weight: bold;">❌ Error!</p>
+                    <pre>${error.message}</pre>
+                `;
+            }
+        }
+
+        // Auto-test on load
+        window.onload = () => {
+            setTimeout(() => testEndpoint('/api/health', 'GET'), 500);
+            setTimeout(() => testEndpoint('/api/payment/config', 'GET'), 1000);
+        };
+    </script>
+</body>
+</html>

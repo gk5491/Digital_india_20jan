@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backend Connection Test</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .test-card {
+            background: white;
+            padding: 25px;
+            margin: 15px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .status {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+        .status.success { background: #d4edda; color: #155724; }
+        .status.error { background: #f8d7da; color: #721c24; }
+        .status.pending { background: #fff3cd; color: #856404; }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            margin: 5px;
+        }
+        button:hover { background: #5568d3; }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .architecture {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .check-item {
+            padding: 10px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔌 Backend Connection Test</h1>
+        <p>Digital Bharat Launch - Payment Integration Status</p>
+    </div>
+
+    <div class="architecture">
+        <h3>📐 Current Architecture</h3>
+        <pre>Frontend (React + Vite)  →  Port 5000  →  Proxy  →  Backend (Node.js/Express)  →  Port 5000
+                                          ↓
+                                    /api/payment/config
+                                    /api/create-razorpay-order
+                                    /api/verify-razorpay-payment</pre>
+        <p><strong>Note:</strong> This app uses <strong>Node.js/Express backend</strong>, NOT PHP. The PHP files in api/payment/ are unused.</p>
+    </div>
+
+    <div class="test-card">
+        <h3>1. Backend Server Status <span id="backend-status" class="status pending">CHECKING...</span></h3>
+        <button onclick="testBackendDirect()">Test Direct Connection (Port 5000)</button>
+        <div id="backend-result" class="result" style="display:none;"></div>
+    </div>
+
+    <div class="test-card">
+        <h3>2. Frontend Proxy Status <span id="proxy-status" class="status pending">CHECKING...</span></h3>
+        <button onclick="testFrontendProxy()">Test via Proxy (Port 5000)</button>
+        <div id="proxy-result" class="result" style="display:none;"></div>
+    </div>
+
+    <div class="test-card">
+        <h3>3. Payment Config Endpoint <span id="config-status" class="status pending">WAITING</span></h3>
+        <button onclick="testPaymentConfig()">Test Payment Config API</button>
+        <div id="config-result" class="result" style="display:none;"></div>
+    </div>
+
+    <div class="test-card">
+        <h3>4. Create Order Endpoint <span id="order-status" class="status pending">WAITING</span></h3>
+        <button onclick="testCreateOrder()">Test Create Order API</button>
+        <div id="order-result" class="result" style="display:none;"></div>
+    </div>
+
+    <div class="test-card">
+        <h3>✅ Connection Summary</h3>
+        <div id="summary">
+            <div class="check-item">
+                <span>Backend Server Running</span>
+                <span id="sum-backend" class="status pending">⏳</span>
+            </div>
+            <div class="check-item">
+                <span>Vite Proxy Working</span>
+                <span id="sum-proxy" class="status pending">⏳</span>
+            </div>
+            <div class="check-item">
+                <span>Razorpay Configured</span>
+                <span id="sum-razorpay" class="status pending">⏳</span>
+            </div>
+            <div class="check-item">
+                <span>Payment APIs Ready</span>
+                <span id="sum-apis" class="status pending">⏳</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Test direct backend connection
+        async function testBackendDirect() {
+            const statusEl = document.getElementById('backend-status');
+            const resultEl = document.getElementById('backend-result');
+            statusEl.className = 'status pending';
+            statusEl.textContent = 'TESTING...';
+            resultEl.style.display = 'block';
+            resultEl.textContent = 'Testing http://localhost:5000/api/health...';
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/health');
+                const data = await response.json();
+                
+                statusEl.className = 'status success';
+                statusEl.textContent = '✅ CONNECTED';
+                resultEl.textContent = 'SUCCESS!\n\n' + JSON.stringify(data, null, 2);
+                resultEl.style.background = '#d4edda';
+                resultEl.style.color = '#155724';
+                
+                document.getElementById('sum-backend').className = 'status success';
+                document.getElementById('sum-backend').textContent = '✅';
+            } catch (error) {
+                statusEl.className = 'status error';
+                statusEl.textContent = '❌ FAILED';
+                resultEl.textContent = 'ERROR: ' + error.message + '\n\nBackend server may not be running on port 5000.\nRun: npm run dev:server';
+                resultEl.style.background = '#f8d7da';
+                resultEl.style.color = '#721c24';
+                
+                document.getElementById('sum-backend').className = 'status error';
+                document.getElementById('sum-backend').textContent = '❌';
+            }
+        }
+
+        // Test frontend proxy connection
+        async function testFrontendProxy() {
+            const statusEl = document.getElementById('proxy-status');
+            const resultEl = document.getElementById('proxy-result');
+            statusEl.className = 'status pending';
+            statusEl.textContent = 'TESTING...';
+            resultEl.style.display = 'block';
+            resultEl.textContent = 'Testing /api/health via Vite proxy...';
+            
+            try {
+                const response = await fetch('/api/health');
+                const data = await response.json();
+                
+                statusEl.className = 'status success';
+                statusEl.textContent = '✅ WORKING';
+                resultEl.textContent = 'SUCCESS! Proxy is working correctly.\n\n' + JSON.stringify(data, null, 2);
+                resultEl.style.background = '#d4edda';
+                resultEl.style.color = '#155724';
+                
+                document.getElementById('sum-proxy').className = 'status success';
+                document.getElementById('sum-proxy').textContent = '✅';
+            } catch (error) {
+                statusEl.className = 'status error';
+                statusEl.textContent = '❌ FAILED';
+                resultEl.textContent = 'ERROR: ' + error.message + '\n\nVite proxy may not be configured correctly.';
+                resultEl.style.background = '#f8d7da';
+                resultEl.style.color = '#721c24';
+                
+                document.getElementById('sum-proxy').className = 'status error';
+                document.getElementById('sum-proxy').textContent = '❌';
+            }
+        }
+
+        // Test payment config endpoint
+        async function testPaymentConfig() {
+            const statusEl = document.getElementById('config-status');
+            const resultEl = document.getElementById('config-result');
+            statusEl.className = 'status pending';
+            statusEl.textContent = 'TESTING...';
+            resultEl.style.display = 'block';
+            resultEl.textContent = 'Testing /api/payment/config...';
+            
+            try {
+                const response = await fetch('/api/payment/config');
+                const data = await response.json();
+                
+                statusEl.className = 'status success';
+                statusEl.textContent = '✅ WORKING';
+                resultEl.textContent = 'SUCCESS!\n\n' + JSON.stringify(data, null, 2);
+                resultEl.style.background = '#d4edda';
+                resultEl.style.color = '#155724';
+                
+                if (data.enabled && data.key) {
+                    document.getElementById('sum-razorpay').className = 'status success';
+                    document.getElementById('sum-razorpay').textContent = '✅';
+                } else {
+                    document.getElementById('sum-razorpay').className = 'status error';
+                    document.getElementById('sum-razorpay').textContent = '❌';
+                }
+            } catch (error) {
+                statusEl.className = 'status error';
+                statusEl.textContent = '❌ FAILED';
+                resultEl.textContent = 'ERROR: ' + error.message;
+                resultEl.style.background = '#f8d7da';
+                resultEl.style.color = '#721c24';
+                
+                document.getElementById('sum-razorpay').className = 'status error';
+                document.getElementById('sum-razorpay').textContent = '❌';
+            }
+        }
+
+        // Test create order endpoint
+        async function testCreateOrder() {
+            const statusEl = document.getElementById('order-status');
+            const resultEl = document.getElementById('order-result');
+            statusEl.className = 'status pending';
+            statusEl.textContent = 'TESTING...';
+            resultEl.style.display = 'block';
+            resultEl.textContent = 'Testing /api/create-razorpay-order...';
+            
+            try {
+                const response = await fetch('/api/create-razorpay-order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await response.json();
+                
+                statusEl.className = 'status success';
+                statusEl.textContent = '✅ WORKING';
+                resultEl.textContent = 'SUCCESS!\n\n' + JSON.stringify(data, null, 2);
+                resultEl.style.background = '#d4edda';
+                resultEl.style.color = '#155724';
+                
+                document.getElementById('sum-apis').className = 'status success';
+                document.getElementById('sum-apis').textContent = '✅';
+            } catch (error) {
+                statusEl.className = 'status error';
+                statusEl.textContent = '❌ FAILED';
+                resultEl.textContent = 'ERROR: ' + error.message;
+                resultEl.style.background = '#f8d7da';
+                resultEl.style.color = '#721c24';
+                
+                document.getElementById('sum-apis').className = 'status error';
+                document.getElementById('sum-apis').textContent = '❌';
+            }
+        }
+
+        // Auto-run tests on page load
+        window.onload = function() {
+            setTimeout(() => testBackendDirect(), 500);
+            setTimeout(() => testFrontendProxy(), 1000);
+            setTimeout(() => testPaymentConfig(), 1500);
+        };
+    </script>
+</body>
+</html>
